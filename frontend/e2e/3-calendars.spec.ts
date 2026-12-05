@@ -214,20 +214,29 @@ test.describe('@3. calendars', () => {
 
     await deleteCalendar(request, token, uuid);
   });
-  test('@3.14 should grey out today like the other days when it falls outside the month shown', async ({ page, request }) => {
-    // Today is 5 Dec 2026, shown in the last row of a November calendar
+  test('@3.14 should raise the trip\'s days and dim every other day, whatever its month', async ({ page, request }) => {
+    // Today is 5 Dec 2026, in the last row of the November grid; the trip is 26–29 Nov
     await page.clock.setFixedTime(new Date('2026-12-05T12:00:00'));
     const token = await getToken(request);
-    const uuid = await createCalendar(request, token, `Today Outside Month ${Date.now()}`);
-    await setCalendarDates(request, token, uuid, '2026-11-10', null);
+    const uuid = await createCalendar(request, token, `Trip Highlight ${Date.now()}`);
+    await setCalendarDates(request, token, uuid, '2026-11-26', '2026-11-29');
 
     await page.goto(`/calendars/${uuid}`);
+    const cell = (date: string) => page.locator(`td.fc-daygrid-day[data-date="${date}"]`);
     const getBackground = (date: string): Promise<string> =>
-      page.locator(`td.fc-daygrid-day[data-date="${date}"]`).evaluate((el) => getComputedStyle(el).backgroundColor);
+      cell(date).evaluate((el) => getComputedStyle(el).backgroundColor);
 
-    await expect(page.locator('td.fc-daygrid-day[data-date="2026-12-05"]')).toHaveClass(/fc-day-today/);
-    expect(await getBackground('2026-12-05')).toBe(await getBackground('2026-12-04'));
-    expect(await getBackground('2026-12-05')).not.toBe(await getBackground('2026-11-27'));
+    await expect(cell('2026-11-26')).toHaveClass(/kino-trip-day/);
+    await expect(cell('2026-11-29')).toHaveClass(/kino-trip-day/);
+    for (const offTrip of ['2026-10-30', '2026-11-20', '2026-11-30', '2026-12-02', '2026-12-05']) {
+      await expect(cell(offTrip)).toHaveClass(/kino-off-trip/);
+    }
+
+    // No month dimming: days in November, in December and today all look the same; only the trip stands out
+    const offTripBackground = await getBackground('2026-11-20');
+    expect(await getBackground('2026-12-02')).toBe(offTripBackground);
+    expect(await getBackground('2026-12-05')).toBe(offTripBackground);
+    expect(await getBackground('2026-11-27')).not.toBe(offTripBackground);
 
     await deleteCalendar(request, token, uuid);
   });

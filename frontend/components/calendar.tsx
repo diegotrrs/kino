@@ -18,7 +18,11 @@ import {
   getEventTint
 }                             from '@/lib/event-colors';
 import { getCalendarCellLabel } from '@/lib/travel';
-import { getTripSpan }        from '@/lib/trip-span';
+import {
+  type DateRange,
+  getTripDayKind,
+  getTripSpan
+}                               from '@/lib/trip-span';
 import { getDateFromMinutes } from '@/utils/calendar-utils';
 import {
   CalendarEvent,
@@ -42,7 +46,7 @@ import esLocale               from '@fullcalendar/core/locales/es';
 import ptLocale               from '@fullcalendar/core/locales/pt';
 import FullCalendar           from '@fullcalendar/react';
 import timeGridPlugin         from '@fullcalendar/timegrid';
-import { format }             from 'date-fns';
+import { format, subDays }    from 'date-fns';
 import { Pencil }             from 'lucide-react';
 import {
   useLocale,
@@ -55,6 +59,8 @@ import {
 import CalendarNav            from './calendar-nav';
 import { EventForm }          from './event-form';
 import { Card }               from './ui/card';
+
+const TRIP_DAY_CLASSES = { 'trip': 'kino-trip-day', 'off-trip': 'kino-off-trip' } as const;
 
 // Defined once: a new array on every render makes FullCalendar re-initialise and loop through datesSet
 const CALENDAR_LOCALES = [esLocale, ptLocale, deLocale];
@@ -79,6 +85,8 @@ const Calendar = () => {
 
   const calendarRef = useRef<FullCalendar | null>(null);
   const [viewedDate, setViewedDate] = useState(initialDate ?? new Date());
+  // The days the grid shows, including the next and previous months' days around the month
+  const [visibleRange, setVisibleRange] = useState<DateRange | null>(null);
   const [selectedStart, setSelectedStart] = useState(new Date());
   const [selectedEnd, setSelectedEnd] = useState(new Date());
   const [selectedOldEvent, setSelectedOldEvent] = useState<
@@ -438,7 +446,17 @@ const Calendar = () => {
             eventClick={(eventInfo) => handleEventClick(eventInfo)}
             eventChange={(eventInfo) => handleEventChange(eventInfo)}
             select={(info) => { if (!readOnly) handleDateSelect(info); }}
-            datesSet={(dates) => setViewedDate(dates.view.currentStart)}
+            datesSet={(dates) => {
+              setViewedDate(dates.view.currentStart);
+              setVisibleRange({ start: toDateKey(dates.start), end: toDateKey(subDays(dates.end, 1)) });
+            }}
+            dayCellClassNames={(dayInfo) => {
+              if (dayInfo.view.type !== 'dayGridMonth' || !visibleRange) {
+                return [];
+              }
+              const kind = getTripDayKind(toDateKey(dayInfo.date), tripSpan, visibleRange);
+              return kind ? [TRIP_DAY_CLASSES[kind]] : [];
+            }}
             dateClick={(info) => {
               if (isSmallScreen) {
                 setSheetDay(info.date);

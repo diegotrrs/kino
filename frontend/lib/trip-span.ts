@@ -28,3 +28,24 @@ export const getTripSpan = (
 
   return { start, end, totalDays, currentDay };
 };
+
+export type DateRange = { start: string; end: string };
+
+export type TripDayKind = 'trip' | 'off-trip';
+
+// In the month grid the trip's days stand out and every other day steps back, whatever month it belongs to.
+// When the grid shows none of the trip, nothing is dimmed, so browsing another month doesn't look disabled.
+export const getTripDayKind = (
+  dateKey: string,
+  trip: DateRange | null,
+  visibleRange: DateRange,
+): TripDayKind | null => {
+  if (!trip) {
+    return null;
+  }
+  if (dateKey >= trip.start && dateKey <= trip.end) {
+    return 'trip';
+  }
+  const isTripVisible = trip.start <= visibleRange.end && trip.end >= visibleRange.start;
+  return isTripVisible ? 'off-trip' : null;
+};

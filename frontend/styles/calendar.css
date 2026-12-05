@@ -6,6 +6,8 @@
   --fc-now-indicator-color: hsl(var(--primary));
   --fc-highlight-color: hsl(var(--primary) / 0.12);
   --fc-list-event-hover-bg-color: hsl(var(--secondary));
+  /* No "today" background: DayRender draws today's orange circle itself */
+  --fc-today-bg-color: transparent;
 }
 
 /* Removing external borders */
@@ -62,34 +64,23 @@ td.fc-daygrid-day.fc-day {
   @apply hover:bg-secondary;
 }
 
-td.fc-daygrid-day.fc-day.fc-day-today {
-  background-color: inherit !important;
-}
-
-.fc-day-today {
-  @apply bg-inherit;
-}
-
-/* Today's day number in a circle */
-/* DayRender draws today's orange circle itself, so the number link can also hold the day name */
-
-.fc-day-other {
-  @apply bg-secondary/60;
-}
-
-/* The today rule above resets the background, so today outside the shown month needs its dimming back */
-td.fc-daygrid-day.fc-day.fc-day-today.fc-day-other {
-  @apply bg-secondary/60!;
-}
-
-/* Override FullCalendar's opacity dimming on other-month days so the ribbon stays crisp */
+/* Days from the previous and next months look like any other day: the corner flags on the 1st mark the
+   month change, and the trip, not the month, decides what stands out. FullCalendar fades them by default. */
 .fc-day-other .fc-daygrid-day-top {
   opacity: 1 !important;
 }
 
-/* Dim just the day number text via color instead */
-.fc-day-other .fc-daygrid-day-top {
-  color: hsl(var(--muted-foreground) / 0.6);
+/* The trip's days are raised and every other day in the grid steps back (getTripDayKind) */
+td.fc-daygrid-day.fc-day.kino-trip-day {
+  @apply bg-secondary;
+}
+
+td.fc-daygrid-day.fc-day.kino-off-trip {
+  @apply bg-background/40 hover:bg-secondary/60;
+}
+
+td.fc-daygrid-day.fc-day.kino-off-trip .fc-daygrid-day-top {
+  @apply text-muted-foreground;
 }
 
 .fc-daygrid-day-top {
