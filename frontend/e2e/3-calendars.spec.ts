@@ -214,4 +214,21 @@ test.describe('@3. calendars', () => {
 
     await deleteCalendar(request, token, uuid);
   });
+  test('@3.14 should grey out today like the other days when it falls outside the month shown', async ({ page, request }) => {
+    // Today is 5 Dec 2026, shown in the last row of a November calendar
+    await page.clock.setFixedTime(new Date('2026-12-05T12:00:00'));
+    const token = await getToken(request);
+    const uuid = await createCalendar(request, token, `Today Outside Month ${Date.now()}`);
+    await setCalendarDates(request, token, uuid, '2026-11-10', null);
+
+    await page.goto(`/calendars/${uuid}`);
+    const getBackground = (date: string): Promise<string> =>
+      page.locator(`td.fc-daygrid-day[data-date="${date}"]`).evaluate((el) => getComputedStyle(el).backgroundColor);
+
+    await expect(page.locator('td.fc-daygrid-day[data-date="2026-12-05"]')).toHaveClass(/fc-day-today/);
+    expect(await getBackground('2026-12-05')).toBe(await getBackground('2026-12-04'));
+    expect(await getBackground('2026-12-05')).not.toBe(await getBackground('2026-11-27'));
+
+    await deleteCalendar(request, token, uuid);
+  });
 });

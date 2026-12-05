@@ -77,6 +77,11 @@ td.fc-daygrid-day.fc-day.fc-day-today {
   @apply bg-secondary/60;
 }
 
+/* The today rule above resets the background, so today outside the shown month needs its dimming back */
+td.fc-daygrid-day.fc-day.fc-day-today.fc-day-other {
+  @apply bg-secondary/60!;
+}
+
 /* Override FullCalendar's opacity dimming on other-month days so the ribbon stays crisp */
 .fc-day-other .fc-daygrid-day-top {
   opacity: 1 !important;
