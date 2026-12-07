@@ -32,7 +32,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('@15. day names', () => {
-  test('@15.1 should name a day from "+ Name this day", keep it after a reload, and remove it', async ({
+  test('@15.1 should name a day from the "Name this day" pencil, keep it after a reload, and remove it', async ({
     page,
     request,
   }) => {
@@ -43,7 +43,7 @@ test.describe('@15. day names', () => {
     await createEvent(request, token, calendarId, 'Museum', daysFromToday(2));
 
     await page.goto(`/calendars/${calendarUuid}`);
-    await page.getByRole('button', { name: '+ Name this day' }).first().click();
+    await page.getByRole('button', { name: 'Name this day', exact: true }).first().click();
     const input = page.getByPlaceholder('Add a title for this day…');
     await input.fill('Visit to Vatican');
     await input.press('Enter');
@@ -63,7 +63,7 @@ test.describe('@15. day names', () => {
     await deleteCalendar(request, token, calendarUuid);
   });
 
-  test('@15.2 should not show "+ Name this day" outside the trip', async ({
+  test('@15.2 should not show the "Name this day" pencil outside the trip', async ({
     page,
     request,
   }) => {
@@ -75,13 +75,13 @@ test.describe('@15. day names', () => {
     await page.goto(`/calendars/${calendarUuid}`);
 
     // Trip = today and tomorrow, so at most two markers; every other day of the month stays clean
-    await expect(page.getByRole('button', { name: '+ Name this day' }).first()).toBeVisible();
-    expect(await page.getByRole('button', { name: '+ Name this day' }).count()).toBeLessThanOrEqual(2);
+    await expect(page.getByRole('button', { name: 'Name this day', exact: true }).first()).toBeVisible();
+    expect(await page.getByRole('button', { name: 'Name this day', exact: true }).count()).toBeLessThanOrEqual(2);
 
     await deleteCalendar(request, token, calendarUuid);
   });
 
-  test('@15.4 should show "+ Name this day" and day names on next-month trip days shown in the month grid', async ({
+  test('@15.4 should show the "Name this day" pencil and day names on next-month trip days shown in the month grid', async ({
     page,
     request,
   }) => {
@@ -100,14 +100,14 @@ test.describe('@15. day names', () => {
     // The calendar opens on the trip's first month; next month's first days fill its last row
     await page.goto(`/calendars/${calendarUuid}`);
     const tripEndCell = page.locator(`td.fc-daygrid-day[data-date="${tripEnd}"]`);
-    await expect(tripEndCell.getByRole('button', { name: '+ Name this day' })).toBeVisible();
+    await expect(tripEndCell.getByRole('button', { name: 'Name this day', exact: true })).toBeVisible();
     const namedCell = page.locator(`td.fc-daygrid-day[data-date="${nextMonthDay2}"]`);
     await expect(namedCell.getByText('Visit to Bruges')).toBeVisible();
 
     await deleteCalendar(request, token, calendarUuid);
   });
 
-  test('@15.5 should show "+ Name this day" on every day up to the end date of a calendar with no events', async ({
+  test('@15.5 should show the "Name this day" pencil on every day up to the end date of a calendar with no events', async ({
     page,
     request,
   }) => {
@@ -122,10 +122,36 @@ test.describe('@15. day names', () => {
 
     await page.goto(`/calendars/${calendarUuid}`);
 
-    const marker = { name: '+ Name this day' };
+    const marker = { name: 'Name this day', exact: true };
     await expect(page.locator(`td.fc-daygrid-day[data-date="${tripEnd}"]`).getByRole('button', marker)).toBeVisible();
     await expect(page.getByRole('button', marker)).toHaveCount(4);
     await expect(page.locator(`td.fc-daygrid-day[data-date="${dayAfterTrip}"]`).getByRole('button', marker)).toHaveCount(0);
+
+    await deleteCalendar(request, token, calendarUuid);
+  });
+
+  test('@15.6 should show only the hovered day\'s pencil', async ({
+    page,
+    request,
+  }) => {
+    const now = new Date();
+    const tripStart = toLocalDateKey(new Date(now.getFullYear(), now.getMonth(), 10));
+    const tripEnd = toLocalDateKey(new Date(now.getFullYear(), now.getMonth(), 13));
+    const token = await getToken(request);
+    const calendarUuid = await createCalendar(request, token, `Day Names Hover Test ${Date.now()}`);
+    await setCalendarDates(request, token, calendarUuid, tripStart, tripEnd);
+
+    await page.goto(`/calendars/${calendarUuid}`);
+
+    // Playwright treats opacity 0 as visible, so check the opacity itself
+    const marker = { name: 'Name this day', exact: true };
+    const startCell = page.locator(`td.fc-daygrid-day[data-date="${tripStart}"]`);
+    const endPencil = page.locator(`td.fc-daygrid-day[data-date="${tripEnd}"]`).getByRole('button', marker);
+    await expect(endPencil).toHaveCSS('opacity', '0');
+
+    await startCell.hover();
+    await expect(startCell.getByRole('button', marker)).toHaveCSS('opacity', '1');
+    await expect(endPencil).toHaveCSS('opacity', '0');
 
     await deleteCalendar(request, token, calendarUuid);
   });

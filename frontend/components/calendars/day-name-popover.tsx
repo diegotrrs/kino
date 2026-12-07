@@ -25,7 +25,7 @@ type DayNamePopoverProps = {
   children: React.ReactNode;
 };
 
-// Larger screens: click a day's name (or "+ Name this day") to name it in place
+// Larger screens: click a day's name (or the pencil that appears on hover) to name it in place
 export const DayNamePopover = ({ dateKey, children }: DayNamePopoverProps) => {
   const { calendarUuid, dayNames, setDayNameLocal } = useEvents();
   const { toast } = useToast();

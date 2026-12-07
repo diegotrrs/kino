@@ -313,6 +313,22 @@ const Calendar = () => {
               <Pencil className='h-2.5 w-2.5' />
             </span>
           )}
+          {showMarker && !isSmallScreen && (
+            // Larger screens: a pencil that only appears while the day is hovered, so the grid stays calm
+            <DayNamePopover dateKey={dateKey}>
+              <button
+                type='button'
+                aria-label={tDayNames('nameThisDay')}
+                title={tDayNames('nameThisDay')}
+                onMouseDown={stopCalendar}
+                onPointerDown={stopCalendar}
+                onClick={stopCalendar}
+                className='pointer-events-auto flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground opacity-0 transition-opacity hover:bg-teal/10 hover:text-teal focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:opacity-100 [.fc-daygrid-day:hover_&]:opacity-100'
+              >
+                <Pencil className='h-3 w-3' />
+              </button>
+            </DayNamePopover>
+          )}
         </div>
 
         {name && (isSmallScreen || readOnly) && (
@@ -331,22 +347,9 @@ const Calendar = () => {
             </button>
           </DayNamePopover>
         )}
-        {showMarker && !isSmallScreen && (
-          <DayNamePopover dateKey={dateKey}>
-            <button
-              type='button'
-              onMouseDown={stopCalendar}
-              onPointerDown={stopCalendar}
-              onClick={stopCalendar}
-              className='pointer-events-auto mx-auto truncate rounded border border-dashed border-muted-foreground/40 px-1.5 py-0.5 font-sans text-[0.7rem] font-medium text-muted-foreground transition-colors hover:border-teal hover:text-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-            >
-              + {tDayNames('nameThisDay')}
-            </button>
-          </DayNamePopover>
-        )}
 
         {/* Mirrors the date's width on the right so names centre on the whole cell, not the space after the date */}
-        {(name || showMarker) && <span aria-hidden='true' className='hidden w-7 shrink-0 md:block' />}
+        {name && <span aria-hidden='true' className='hidden w-7 shrink-0 md:block' />}
 
         {isMonthView && !isSmallScreen && !readOnly && (
           // Larger screens: calendar.css reveals this on hover so people learn a click adds an event on that day
